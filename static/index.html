@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgroSense AI — Smart Crop Recommendation System</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">🌱</div>
+        <div>
+          <h1>AgroSense AI</h1>
+          <p class="subtitle">Smart Crop Recommendation &amp; Soil Advisory System</p>
+        </div>
+      </div>
+
+      <nav class="tabs" aria-label="Primary Views">
+        <button class="tab-btn active" data-tab="advisor">Crop Advisor</button>
+        <button class="tab-btn" data-tab="visualizations">Data Visualizations</button>
+        <button class="tab-btn" data-tab="analytics">Model Analytics</button>
+        <button class="tab-btn" data-tab="catalog">Crop Encyclopedia</button>
+      </nav>
+
+      <div class="model-switcher" id="model-switcher" role="group" aria-label="Prediction Model Switcher">
+        <span class="switcher-label">Model:</span>
+        <button type="button" class="model-btn active" data-model="Random Forest">
+          Random Forest
+        </button>
+        <button type="button" class="model-btn" data-model="Decision Tree">
+          Decision Tree
+        </button>
+        <button type="button" class="model-btn" data-model="Gaussian Naive Bayes">
+          Gaussian Naive Bayes
+        </button>
+      </div>
+
+      <div class="status-pill" id="model-status">
+        <span class="dot"></span>
+        <span>Loading model...</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- TAB 1: CROP ADVISOR -->
+    <section id="tab-advisor" class="tab-panel active">
+      <div class="advisor-grid">
+        <aside class="card input-card">
+          <div class="card-header">
+            <h2>Soil &amp; Climate Parameters</h2>
+            <button id="reset-btn" class="btn-ghost" type="button">Reset</button>
+          </div>
+
+          <div class="preset-section">
+            <span class="section-label">Quick Regional Presets</span>
+            <div class="preset-chips" id="preset-chips"></div>
+          </div>
+
+          <form id="recommend-form" class="param-form">
+            <div id="feature-controls" class="feature-controls"></div>
+            <div id="categorical-controls" class="categorical-controls"></div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn-primary" id="predict-btn">
+                Analyze &amp; Recommend Crops
+              </button>
+            </div>
+          </form>
+        </aside>
+
+        <div class="results-col">
+          <div id="error-banner" class="error-banner hidden" role="alert"></div>
+
+          <div class="summary-strip" id="summary-strip">
+            <div class="stat-tile">
+              <span class="stat-label">Primary Recommendation</span>
+              <strong class="stat-value" id="stat-top-crop">—</strong>
+            </div>
+            <div class="stat-tile">
+              <span class="stat-label">Model Confidence</span>
+              <strong class="stat-value" id="stat-confidence">—</strong>
+            </div>
+            <div class="stat-tile">
+              <span class="stat-label">Soil Health Index</span>
+              <strong class="stat-value" id="stat-soil-health">—</strong>
+            </div>
+            <div class="stat-tile">
+              <span class="stat-label">Active Engine</span>
+              <strong class="stat-value" id="stat-model-name">—</strong>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Top-3 Suitable Crops</h2>
+              <span class="hint">Click a crop card to inspect its parameter fit &amp; radar profile</span>
+            </div>
+            <div class="rec-cards" id="rec-cards"></div>
+          </div>
+
+          <div class="split-row">
+            <div class="card">
+              <div class="card-header">
+                <h2>Soil-to-Crop Profile Radar</h2>
+                <span class="hint" id="radar-crop-label">Selected crop</span>
+              </div>
+              <div class="radar-wrap">
+                <svg id="radar-svg" viewBox="0 0 360 320" class="radar-svg" aria-label="Soil vs Optimal Crop Radar Chart"></svg>
+                <div class="radar-legend">
+                  <span><i class="legend-swatch user"></i> Your Soil/Climate</span>
+                  <span><i class="legend-swatch optimal"></i> Crop Optimal Target</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h2>Parameter Fit Breakdown</h2>
+                <span class="hint" id="fit-crop-label">Selected crop</span>
+              </div>
+              <div id="param-fit-list" class="param-fit-list"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Fertilizer &amp; Soil Amendment Plan</h2>
+              <span class="hint" id="fert-target-label">Tailored for #1 recommended crop</span>
+            </div>
+            <div id="fertilizer-grid" class="fertilizer-grid"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: DATA VISUALIZATIONS (EDA) -->
+    <section id="tab-visualizations" class="tab-panel">
+      <div class="viz-grid">
+        <!-- Feature Histogram & Stats -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Feature Distribution Explorer</h2>
+              <span class="hint" id="eda-dataset-meta">57,000 samples across 57 crops</span>
+            </div>
+            <select id="dist-feature-select" class="viz-select" aria-label="Select feature for histogram"></select>
+          </div>
+          <svg id="hist-svg" viewBox="0 0 540 250" class="chart-svg" aria-label="Feature Distribution Histogram"></svg>
+          <div id="dist-stats-strip" class="dist-stats-strip"></div>
+        </div>
+
+        <!-- 7x7 Correlation Matrix Heatmap -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Feature Correlation Matrix</h2>
+              <span class="hint">Pearson correlation across soil &amp; climate parameters</span>
+            </div>
+          </div>
+          <div id="corr-heatmap" class="corr-heatmap"></div>
+        </div>
+
+        <!-- Interactive 2D Feature Scatter Plot -->
+        <div class="card full-span">
+          <div class="card-header scatter-header">
+            <div>
+              <h2>2D Feature Cluster Scatter Plot</h2>
+              <span class="hint">Hover points to inspect crop clusters across soil &amp; climate dimensions</span>
+            </div>
+            <div class="scatter-controls">
+              <label>X:
+                <select id="scatter-x-select" class="viz-select"></select>
+              </label>
+              <label>Y:
+                <select id="scatter-y-select" class="viz-select"></select>
+              </label>
+            </div>
+          </div>
+          <div class="scatter-layout">
+            <div class="scatter-svg-wrap">
+              <svg id="scatter-svg" viewBox="0 0 680 340" class="chart-svg" aria-label="2D Feature Scatter Plot"></svg>
+              <div id="scatter-tooltip" class="scatter-tooltip hidden"></div>
+            </div>
+            <div class="scatter-sidebar">
+              <span class="section-label">Crop Categories</span>
+              <div id="scatter-legend" class="scatter-legend"></div>
+              <span class="section-label" style="margin-top:14px;">Dataset Breakdown</span>
+              <div id="category-bars" class="category-bars"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Matplotlib Report Figures Gallery -->
+        <div class="card full-span">
+          <div class="card-header">
+            <div>
+              <h2>Exported Python (Matplotlib) Report Figures</h2>
+              <span class="hint">High-resolution PNG plots saved in reports/figures/ for your project report &amp; viva</span>
+            </div>
+          </div>
+          <div id="report-figures-grid" class="report-figures-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: MODEL ANALYTICS -->
+    <section id="tab-analytics" class="tab-panel">
+      <div class="analytics-grid">
+        <div class="card">
+          <div class="card-header">
+            <h2>Model Evaluation Leaderboard</h2>
+            <span class="hint" id="dataset-summary">Loading metrics...</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table" id="leaderboard-table">
+              <thead>
+                <tr>
+                  <th>Model</th>
+                  <th>5-Fold CV</th>
+                  <th>Test Acc</th>
+                  <th>Precision</th>
+                  <th>Recall</th>
+                  <th>Weighted F1</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Feature Importance</h2>
+            <span class="hint">Relative contribution to crop classification</span>
+          </div>
+          <div id="importance-bars" class="importance-bars"></div>
+        </div>
+
+        <div class="card full-span">
+          <div class="card-header">
+            <h2>Model Performance Comparison Chart</h2>
+            <span class="hint">CV Accuracy vs. Holdout Test Accuracy, Precision &amp; Weighted F1</span>
+          </div>
+          <svg id="model-compare-svg" viewBox="0 0 760 260" class="chart-svg" aria-label="Model Comparison Bar Chart"></svg>
+        </div>
+
+        <div class="card full-span">
+          <div class="card-header">
+            <h2>Holdout Confusion Matrix (57 Crops)</h2>
+            <span class="hint" id="cm-subtitle">Diagonal cells show correct test predictions</span>
+          </div>
+          <div id="confusion-matrix-wrap" class="cm-wrap"></div>
+        </div>
+
+        <div class="card full-span">
+          <div class="card-header">
+            <h2>Per-Crop Test F1-Score</h2>
+            <span class="hint">Holdout evaluation across all 57 crops</span>
+          </div>
+          <div id="per-crop-grid" class="per-crop-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: CROP ENCYCLOPEDIA -->
+    <section id="tab-catalog" class="tab-panel">
+      <div class="card">
+        <div class="card-header catalog-controls">
+          <div>
+            <h2>Crop Agronomic Encyclopedia</h2>
+            <span class="hint">Reference ideal soil NPK, pH, temperature, humidity &amp; growing conditions for all 57 crops</span>
+          </div>
+          <div class="catalog-filters">
+            <input type="search" id="crop-search" placeholder="Search crop or soil type..." />
+            <select id="season-filter" aria-label="Filter by season">
+              <option value="">All Seasons</option>
+              <option value="Kharif">Kharif</option>
+              <option value="Rabi">Rabi</option>
+              <option value="Zaid">Zaid</option>
+              <option value="Perennial">Perennial</option>
+            </select>
+          </div>
+        </div>
+        <div id="crop-catalog-grid" class="crop-catalog-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

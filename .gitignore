@@ -1,0 +1,15 @@
+# Virtual environment & Python caches
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+dist/
+build/
+
+# Large trained model artifact (517 MB > GitHub 100 MB limit; auto-generated on startup or via `python -m smart_crop.trainer`)
+models/*.joblib
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
